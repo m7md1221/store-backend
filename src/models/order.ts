@@ -15,6 +15,14 @@ export class OrderModel {
     return result.rows;
   }
 
+  async indexByUser(userId: number): Promise<Order[]> {
+    const conn = await client.connect();
+    const sql = "SELECT * FROM orders WHERE user_id=$1";
+    const result = await conn.query(sql, [userId]);
+    conn.release();
+    return result.rows;
+  }
+
   async show(id: number): Promise<Order> {
     const conn = await client.connect();
     const sql = "SELECT * FROM orders WHERE id=$1";

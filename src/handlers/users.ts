@@ -6,6 +6,10 @@ import { verifyAuthToken } from "../middleware/auth";
 const router = Router();
 const userModel = new UserModel();
 
+// People may change or delete only their own account.
+const isSelf = (req: Request, res: Response): boolean =>
+  Number(req.params.id) === res.locals.userId;
+
 // GET all users (Protected)
 router.get("/", verifyAuthToken, async (req: Request, res: Response) => {
   try {
@@ -71,6 +75,9 @@ router.post("/login", async (req: Request, res: Response) => {
 
 // UPDATE user (Protected)
 router.put("/:id", verifyAuthToken, async (req: Request, res: Response) => {
+  if (!isSelf(req, res)) {
+    return res.status(403).json({ error: "You can only update your own account" });
+  }
   try {
     const updated = await userModel.update(Number(req.params.id), req.body);
     res.json(updated);
@@ -82,6 +89,9 @@ router.put("/:id", verifyAuthToken, async (req: Request, res: Response) => {
 
 // DELETE user (Protected)
 router.delete("/:id", verifyAuthToken, async (req: Request, res: Response) => {
+  if (!isSelf(req, res)) {
+    return res.status(403).json({ error: "You can only delete your own account" });
+  }
   try {
     const deleted = await userModel.delete(Number(req.params.id));
     res.json(deleted);

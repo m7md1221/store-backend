@@ -25,7 +25,6 @@ app.use("/orders", orderRoutes);
 
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
-  console.log("🔍 POSTGRES_PASSWORD from env =", process.env.POSTGRES_PASSWORD);
 });
 
 export default app;

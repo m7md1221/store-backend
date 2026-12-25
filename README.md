@@ -1,141 +1,79 @@
-# 📦 Storefront Backend Project
+# Storefront Backend
 
-Node.js · Express · PostgreSQL · JWT · TypeScript
+A REST API for a small online shop: users, products and orders. Written in TypeScript with Express and PostgreSQL.
 
-This project implements a full RESTful API for a simple e-commerce backend.
-It includes authentication, database migrations, and CRUD operations for Users, Products, and Orders.
+This is coursework, built to a given set of requirements ([REQUIREMENTS.md](REQUIREMENTS.md)).
 
-## 🚀 Getting Started
+![Product list returned by the API, running locally with invented products](docs/products.png)
 
-Follow the steps below to set up and run the project locally.
+## Features
 
-# 📌 1. Project Setup
-Clone the project
-git clone <your-repo-url>
-cd store-backend
+- Sign-up and sign-in with JSON Web Tokens
+- Passwords hashed with bcrypt
+- Products that anyone can read and signed-in users can manage
+- Orders that only their owner can see or change
+- Database migrations
+- Jasmine tests for the models and the endpoints
 
-Install dependencies
-npm install
+## Stack
 
-# 📌 2. Environment Variables (Important)
+Node.js, Express 5, TypeScript, PostgreSQL, db-migrate, Jasmine, Supertest
 
-Create a file named .env in the project root:
+## Run it
 
-POSTGRES_HOST=127.0.0.1
-POSTGRES_DB=store
-POSTGRES_TEST_DB=store_test
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your_password
-POSTGRES_PORT=5432
+You need Node.js 20 or newer and PostgreSQL.
 
-BCRYPT_PASSWORD=secret_pepper
-SALT_ROUNDS=10
-TOKEN_SECRET=my_jwt_secret
+1. Install the packages: `npm install`
+2. Create two empty databases, for example `store` and `store_test`.
+3. Copy `.env.example` to `.env` and fill it in. `SALT_ROUNDS` is a number such as `10`.
+4. Create the tables: `npm run migrate`
+5. Start the server: `npm run dev`
 
+The API runs on http://localhost:3000.
 
-⚠️ Make sure .env is included in .gitignore
-(Required by Rubric)
+For a compiled version, use `npm run build` and then `npm start`.
 
-# 📌 3. Database Setup (PostgreSQL)
-Create the database
+## Tests
 
-Open pgAdmin or SQL shell and run:
+```bash
+npm run migrate:test
+npm test
+```
 
-CREATE DATABASE store;
-CREATE DATABASE store_test;
+The tests delete all rows in the database named by `POSTGRES_TEST_DB`, so keep it separate.
 
-# 📌 4. Run Database Migrations
+## Endpoints
 
-Use db-migrate to create all tables:
+"Token" means the request needs the header `Authorization: Bearer <token>`.
 
-npx db-migrate up
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | `/users` | Public, returns a token |
+| POST | `/users/login` | Public, returns a token |
+| GET | `/users`, `/users/:id` | Token |
+| PUT, DELETE | `/users/:id` | Token, own account only |
+| GET | `/products`, `/products/:id` | Public |
+| POST | `/products` | Token |
+| PUT, DELETE | `/products/:id` | Token |
+| GET | `/orders` | Token, returns your own orders |
+| POST | `/orders` | Token, creates an order for you |
+| GET, PUT, DELETE | `/orders/:id` | Token, own orders only |
+| POST | `/orders/:id/products` | Token, own orders only |
 
+## Structure
 
-This will create:
+```text
+migrations/     Database tables
+src/server.ts   Starts the app
+src/handlers/   Routes
+src/middleware/ Token check
+src/models/     SQL queries
+src/tests/      Tests
+```
 
-Table	Description
-users	Stores user info with encrypted passwords
-products	Product catalog
-orders	User orders
-order_products	Join table for order → products
-# 📌 5. Start the Server
+## Not finished yet
 
-Run the development server:
-
-npm run dev
-
-
-The API will be available at:
-
-http://localhost:3000
-
-# 📌 6. API Overview (RESTful)
-Users
-Method	Endpoint	Description
-POST	/users	Create user (Signup)
-POST	/users/login	Login (returns JWT)
-GET	/users	Get all users (Protected)
-GET	/users/:id	Get user by ID (Protected)
-PUT	/users/:id	Update user (Protected)
-DELETE	/users/:id	Delete user (Protected)
-Products
-Method	Endpoint	Description
-GET	/products	Get all products
-GET	/products/:id	Get product by ID
-POST	/products	Create product (Protected)
-PUT	/products/:id	Update product (Protected)
-DELETE	/products/:id	Delete product (Protected)
-Orders
-Method	Endpoint	Description
-GET	/orders	Get all orders (Protected)
-GET	/orders/:id	Get order + products (Protected)
-POST	/orders	Create order (Protected)
-PUT	/orders/:id	Update order status (Protected)
-DELETE	/orders/:id	Delete order (Protected)
-POST	/orders/:id/products	Add product to order (Protected)
-# 📌 7. Testing (Jasmine + Supertest)
-
-Commands:
-
-Run tests
-npm run test
-
-Test includes:
-
-Model unit tests
-
-Endpoint integration tests
-
-JWT authentication tests
-
-Database reset for test DB
-
-# 📌 8. Scripts
-
-From package.json:
-
-"scripts": {
-  "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-  "test": "jasmine",
-  "migrate": "db-migrate up"
-}
-
-# 📌 9. Technologies Used
-
-Node.js
-
-Express
-
-TypeScript
-
-PostgreSQL
-
-db-migrate
-
-Jasmine
-
-Supertest
-
-bcrypt
-
-JWT Authentication
+- There is no admin role, so every signed-in user can manage products and list users.
+- Tokens do not expire.
+- Request bodies are not validated, so a missing field answers 500.
+- `spec/` holds an older copy of the tests that `npm test` does not run.

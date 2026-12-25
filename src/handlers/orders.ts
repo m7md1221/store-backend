@@ -7,10 +7,16 @@ const router = Router();
 const orderModel = new OrderModel();
 const orderProductsModel = new OrderProductsModel();
 
-// GET all orders
+// An order is visible only to the user who placed it.
+const ownsOrder = async (req: Request, res: Response): Promise<boolean> => {
+  const order = await orderModel.show(Number(req.params.id));
+  return order?.user_id === res.locals.userId;
+};
+
+// GET all orders of the signed-in user
 router.get("/", verifyAuthToken, async (req: Request, res: Response) => {
   try {
-    const orders = await orderModel.index();
+    const orders = await orderModel.indexByUser(res.locals.userId);
     res.json(orders);
   } catch (err) {
     console.error('GET /orders error:', err);
@@ -21,6 +27,9 @@ router.get("/", verifyAuthToken, async (req: Request, res: Response) => {
 // GET order + products
 router.get("/:id", verifyAuthToken, async (req: Request, res: Response) => {
   try {
+    if (!(await ownsOrder(req, res))) {
+      return res.status(404).json({ error: "Order not found" });
+    }
     const order = await orderModel.show(Number(req.params.id));
     const products = await orderProductsModel.getOrderProducts(
       Number(req.params.id)
@@ -35,7 +44,10 @@ router.get("/:id", verifyAuthToken, async (req: Request, res: Response) => {
 // CREATE new order
 router.post("/", verifyAuthToken, async (req: Request, res: Response) => {
   try {
-    const newOrder = await orderModel.create(req.body);
+    const newOrder = await orderModel.create({
+      user_id: res.locals.userId,
+      status: req.body.status,
+    });
     res.json(newOrder);
   } catch (err) {
     console.error('POST /orders error:', err);
@@ -46,6 +58,9 @@ router.post("/", verifyAuthToken, async (req: Request, res: Response) => {
 // UPDATE order status
 router.put("/:id", verifyAuthToken, async (req: Request, res: Response) => {
   try {
+    if (!(await ownsOrder(req, res))) {
+      return res.status(404).json({ error: "Order not found" });
+    }
     const updatedOrder = await orderModel.update(
       Number(req.params.id),
       req.body.status
@@ -60,6 +75,9 @@ router.put("/:id", verifyAuthToken, async (req: Request, res: Response) => {
 // DELETE order
 router.delete("/:id", verifyAuthToken, async (req: Request, res: Response) => {
   try {
+    if (!(await ownsOrder(req, res))) {
+      return res.status(404).json({ error: "Order not found" });
+    }
     const deleted = await orderModel.delete(Number(req.params.id));
     res.json(deleted);
   } catch (err) {
@@ -74,6 +92,9 @@ router.post(
   verifyAuthToken,
   async (req: Request, res: Response) => {
     try {
+      if (!(await ownsOrder(req, res))) {
+        return res.status(404).json({ error: "Order not found" });
+      }
       const added = await orderProductsModel.addProduct({
         order_id: Number(req.params.id),
         product_id: req.body.product_id,

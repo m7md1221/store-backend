@@ -10,7 +10,12 @@ export const verifyAuthToken = (
     const authHeader = req.headers.authorization;
     const token = authHeader?.split(" ")[1]; // Bearer <token>
 
-    jwt.verify(token as string, process.env.TOKEN_SECRET as string);
+    const payload = jwt.verify(
+      token as string,
+      process.env.TOKEN_SECRET as string
+    ) as { id: number };
+    // Handlers use this to check who owns the record.
+    res.locals.userId = payload.id;
     next();
   } catch (err) {
     res.status(401).json({ error: "Access denied, invalid token" });
